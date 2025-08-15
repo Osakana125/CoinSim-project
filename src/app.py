@@ -22,6 +22,7 @@ from styles import (
     create_strategy_card, create_success_message, create_warning_message, 
     create_error_message, add_custom_icons
 )
+from live_trading_ui import render_live_trading_page
 
 def main():
     st.set_page_config(
@@ -37,6 +38,29 @@ def main():
     
     # カスタムヘッダーを表示
     create_header()
+    
+    # ページ選択
+    st.markdown("""
+    <div class="metric-card fade-in" style="margin-bottom: 30px;">
+        <h3 style="color: #5c6bc0; text-align: center; margin: 0;">
+            📊 トレーディングプラットフォーム選択
+        </h3>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    # タブでページを分離
+    tab1, tab2 = st.tabs(["📈 バックテストシミュレーション", "🔴 ライブトレーディング"])
+    
+    with tab1:
+        render_backtest_page()
+    
+    with tab2:
+        render_live_trading_page()
+
+def render_backtest_page():
+    """バックテストページを描画"""
+    st.markdown("## 📈 バックテストシミュレーション")
+    st.markdown("過去のデータを使用して戦略の有効性を検証")
     
     # メインコンテンツエリア
     st.markdown('<div class="fade-in">', unsafe_allow_html=True)
