@@ -42,7 +42,7 @@ class DetailedAnalyzer:
         
         # 月間リターン計算（資産曲線から）
         if not equity_curve.empty:
-            equity_monthly = equity_curve.resample('M').last()
+            equity_monthly = equity_curve.resample('ME').last()  # 'M'から'ME'に変更
             monthly_returns = equity_monthly.pct_change() * 100
             monthly_returns.index = monthly_returns.index.to_period('M')
             monthly_stats['月間リターン(%)'] = monthly_returns.round(2)
