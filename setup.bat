@@ -1,0 +1,28 @@
+@echo off
+echo 仮想通貨トレードシミュレーションアプリのセットアップを開始します...
+
+echo.
+echo 1. 仮想環境を作成しています...
+python -m venv venv
+
+echo.
+echo 2. 仮想環境をアクティベートしています...
+call venv\Scripts\activate.bat
+
+echo.
+echo 3. 依存関係をインストールしています...
+pip install --upgrade pip
+pip install -r requirements.txt
+
+echo.
+echo 4. テストを実行しています...
+python -m pytest tests/ -v
+
+echo.
+echo セットアップが完了しました！
+echo.
+echo アプリケーションを起動するには:
+echo   venv\Scripts\activate.bat
+echo   streamlit run src\app.py
+echo.
+pause
