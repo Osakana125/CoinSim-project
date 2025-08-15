@@ -17,72 +17,132 @@ from visualizer import ChartVisualizer
 from utils import format_currency, calculate_performance_metrics
 from strategies import StrategyManager
 from detailed_analyzer import DetailedAnalyzer
+from styles import (
+    apply_dark_theme, create_header, create_metric_card, 
+    create_strategy_card, create_success_message, create_warning_message, 
+    create_error_message, add_custom_icons
+)
 
 def main():
     st.set_page_config(
-        page_title="仮想通貨トレードシミュレーター",
-        page_icon="📈",
-        layout="wide"
+        page_title="CryptoSim Pro - 仮想通貨トレードシミュレーター",
+        page_icon="�",
+        layout="wide",
+        initial_sidebar_state="expanded"
     )
     
-    st.title("📈 仮想通貨トレード設定シミュレーションアプリ")
-    st.markdown("過去の市場データを用いて複数の自動売買戦略をシミュレートし、詳細な分析を行います。")
+    # ダークテーマとカスタムスタイルを適用
+    apply_dark_theme()
+    add_custom_icons()
+    
+    # カスタムヘッダーを表示
+    create_header()
+    
+    # メインコンテンツエリア
+    st.markdown('<div class="fade-in">', unsafe_allow_html=True)
     
     # サイドバーでパラメータ設定
     with st.sidebar:
-        st.header("🔧 設定パラメータ")
+        st.markdown("### ⚙️ 設定パラメータ")
+        st.markdown("---")
+        
+        # データ生成セクション
+        st.markdown("### 📊 データ生成")
+        if st.button("🎲 サンプルデータを生成", use_container_width=True):
+            with st.spinner("データを生成中..."):
+                data_loader = DataLoader()
+                try:
+                    st.session_state.market_data = data_loader.generate_sample_data()
+                    create_success_message("サンプルデータが正常に生成されました！")
+                except Exception as e:
+                    create_error_message(f"データ生成に失敗しました: {str(e)}")
+        
+        st.markdown("---")
         
         # 戦略選択
-        st.subheader("🎯 戦略選択")
+        st.markdown("### 🎯 戦略選択")
         strategy_manager = StrategyManager()
         available_strategies = strategy_manager.get_available_strategies()
         
+        # 戦略の説明を含むセレクトボックス
+        strategy_descriptions = {
+            "ma_cross": "📈 移動平均線クロス - ゴールデンクロス・デッドクロスで売買",
+            "rsi": "📊 RSI戦略 - 過熱・売られすぎで逆張り",
+            "macd": "🌊 MACD戦略 - トレンドフォローで売買",
+            "bollinger_bands": "📉 ボリンジャーバンド - バンドタッチで逆張り",
+            "hybrid": "🚀 ハイブリッド戦略 - 複数指標の組み合わせ"
+        }
+        
         selected_strategy_key = st.selectbox(
-            "トレード戦略",
+            "トレード戦略を選択",
             options=list(available_strategies.keys()),
-            format_func=lambda x: available_strategies[x],
+            format_func=lambda x: strategy_descriptions.get(x, available_strategies[x]),
             index=4  # デフォルトでハイブリッド戦略
         )
         
+        # 選択された戦略の詳細説明
+        strategy_details = {
+            "ma_cross": "短期と長期の移動平均線の交差を利用した基本的なトレンドフォロー戦略",
+            "rsi": "RSI指標を使用した逆張り戦略。過買い・過売り水準での反転を狙います",
+            "macd": "MACD指標のシグナル交差を利用したモメンタム戦略",
+            "bollinger_bands": "ボリンジャーバンドのタッチを利用した平均回帰戦略",
+            "hybrid": "移動平均線とRSIを組み合わせた高度な戦略"
+        }
+        
+        st.info(f"💡 **戦略詳細:** {strategy_details.get(selected_strategy_key, '')}")
+        
+        st.markdown("---")
+        
         # データ設定
-        st.subheader("📊 データ設定")
+        st.markdown("### 📈 マーケット設定")
         currency_pair = st.selectbox(
-            "通貨ペア",
+            "🪙 通貨ペア",
             ["BTC/USDT", "ETH/USDT", "ADA/USDT", "SOL/USDT", "DOGE/USDT"],
             index=0
         )
         
         timeframe = st.selectbox(
-            "時間足",
+            "⏰ 時間足",
             ["1h", "4h", "1d"],
-            index=1
+            index=1,
+            help="バックテストに使用する時間足を選択"
         )
         
         # 期間設定
         end_date = st.date_input(
-            "終了日",
+            "📅 終了日",
             value=datetime.now().date(),
-            max_value=datetime.now().date()
+            max_value=datetime.now().date(),
+            help="バックテストの終了日を設定"
         )
         
         start_date = st.date_input(
-            "開始日",
+            "📅 開始日",
             value=end_date - timedelta(days=365),
-            max_value=end_date
+            max_value=end_date,
+            help="バックテストの開始日を設定"
         )
         
+        # 期間の日数を表示
+        period_days = (end_date - start_date).days
+        st.markdown(f"📊 **分析期間:** {period_days}日間")
+        
+        st.markdown("---")
+        
         # 初期設定
-        st.subheader("💰 資金設定")
+        st.markdown("### 💰 資金設定")
         initial_capital = st.number_input(
-            "初期資金 (USDT)",
+            "💵 初期資金 (USDT)",
             min_value=100.0,
             value=10000.0,
-            step=100.0
+            step=100.0,
+            help="シミュレーション開始時の資金"
         )
         
         trade_amount_type = st.radio(
-            "取引量設定",
-            ["固定額", "資金割合"]
+            "💹 取引量設定",
+            ["固定額", "資金割合"],
+            help="各取引での投資額の決定方法"
         )
         
         if trade_amount_type == "固定額":
@@ -110,63 +170,72 @@ def main():
         if selected_strategy:
             required_params = selected_strategy.get_required_params()
             
+            st.markdown("#### 🔧 戦略パラメータ")
             for param_name, param_config in required_params.items():
+                param_display_name = param_name.replace('_', ' ').title()
                 if param_config['type'] == 'int':
                     strategy_params[param_name] = st.number_input(
-                        param_name.replace('_', ' ').title(),
+                        f"⚙️ {param_display_name}",
                         min_value=param_config['min'],
                         max_value=param_config['max'],
                         value=param_config['default'],
-                        step=1
+                        step=1,
+                        help=f"推奨範囲: {param_config['min']}-{param_config['max']}"
                     )
                 elif param_config['type'] == 'float':
                     strategy_params[param_name] = st.number_input(
-                        param_name.replace('_', ' ').title(),
+                        f"⚙️ {param_display_name}",
                         min_value=param_config['min'],
                         max_value=param_config['max'],
                         value=param_config['default'],
-                        step=0.1
+                        step=0.1,
+                        help=f"推奨範囲: {param_config['min']}-{param_config['max']}"
                     )
         
+        st.markdown("---")
+        
         # リスク管理設定
-        st.subheader("⚠️ リスク管理設定")
+        st.markdown("### ⚠️ リスク管理設定")
         stop_loss_pct = st.slider(
-            "ロスカット率 (%)",
+            "🛑 ストップロス率 (%)",
             min_value=1.0,
             max_value=20.0,
             value=5.0,
-            step=0.5
+            step=0.5,
+            help="損失がこの割合に達した時点で強制決済"
         )
         
         take_profit_pct = st.slider(
-            "テイクプロフィット率 (%)",
+            "🎯 テイクプロフィット率 (%)",
             min_value=1.0,
             max_value=50.0,
             value=10.0,
-            step=0.5
+            step=0.5,
+            help="利益がこの割合に達した時点で利益確定"
         )
         
         fee_rate = st.slider(
-            "取引手数料率 (%)",
+            "💳 取引手数料率 (%)",
             min_value=0.01,
             max_value=1.0,
             value=0.075,
-            step=0.005
+            step=0.005,
+            help="売買時にかかる手数料（一般的な取引所は0.05-0.1%）"
         )
         
-        # ボタン
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("🚀 シミュレーション実行", type="primary"):
-                st.session_state.run_simulation = True
+        st.markdown("---")
         
-        with col2:
-            if st.button("📈 サンプルデータ生成"):
-                st.session_state.generate_sample_data = True
+        # 実行ボタンセクション
+        st.markdown("### 🚀 シミュレーション実行")
         
-        # 複数戦略比較
-        st.subheader("🔍 複数戦略比較")
-        if st.button("📊 全戦略比較実行"):
+        # メインシミュレーションボタン
+        if st.button("🚀 シミュレーション実行", type="primary", use_container_width=True):
+            st.session_state.run_simulation = True
+        
+        st.markdown("**または**")
+        
+        # 複数戦略比較ボタン
+        if st.button("📊 全戦略比較実行", use_container_width=True):
             st.session_state.run_all_strategies = True
     
     # メインエリア
@@ -339,7 +408,7 @@ def run_all_strategies_comparison(currency_pair, timeframe, start_date, end_date
             st.exception(e)
 
 def display_detailed_results(data, results, detailed_analysis, currency_pair, timeframe):
-    """詳細結果を表示する"""
+    """詳細結果をダークテーマで表示する"""
     
     basic_metrics = detailed_analysis['basic_metrics']
     consecutive_stats = detailed_analysis['consecutive_stats']
@@ -348,53 +417,156 @@ def display_detailed_results(data, results, detailed_analysis, currency_pair, ti
     duration_analysis = detailed_analysis.get('duration_analysis', {})
     risk_metrics = detailed_analysis.get('risk_metrics', {})
     
-    # パフォーマンス指標
-    st.subheader("📊 基本パフォーマンス指標")
+    # 成功メッセージ
+    create_success_message("シミュレーションが正常に完了しました！")
+    
+    # パフォーマンス指標をカスタムカードで表示
+    st.markdown("""
+    <div class="results-table fade-in">
+        <h2 style="color: #5c6bc0; text-align: center; margin-bottom: 30px;">
+            📊 パフォーマンス分析結果
+        </h2>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    # 基本パフォーマンス指標
+    st.markdown("### � 基本パフォーマンス指標")
     col1, col2, col3, col4 = st.columns(4)
     
     with col1:
-        st.metric("総損益", format_currency(basic_metrics['final_capital'] - basic_metrics.get('initial_capital', 10000)), 
-                 delta=f"{basic_metrics['total_return']:.2f}%")
-        st.metric("最終資産額", format_currency(basic_metrics['final_capital']))
+        profit_loss = basic_metrics['final_capital'] - basic_metrics.get('initial_capital', 10000)
+        delta_return = basic_metrics['total_return']
+        create_metric_card(
+            "総損益", 
+            format_currency(profit_loss),
+            delta=delta_return,
+            help_text="初期資金からの増減額"
+        )
+        create_metric_card(
+            "最終資産額", 
+            format_currency(basic_metrics['final_capital']),
+            help_text="シミュレーション終了時の総資産"
+        )
     
     with col2:
-        st.metric("取引回数", basic_metrics['total_trades'])
-        st.metric("勝率", f"{basic_metrics['win_rate']:.2f}%")
+        create_metric_card(
+            "取引回数", 
+            str(basic_metrics['total_trades']),
+            help_text="実行されたトレードの総数"
+        )
+        win_rate = basic_metrics['win_rate']
+        create_metric_card(
+            "勝率", 
+            f"{win_rate:.2f}%",
+            delta=win_rate - 50,  # 50%を基準とした差分
+            help_text="勝利トレードの割合"
+        )
     
     with col3:
-        st.metric("プロフィットファクター", f"{basic_metrics['profit_factor']:.2f}")
-        st.metric("最大ドローダウン", f"{basic_metrics['max_drawdown']:.2f}%")
+        pf = basic_metrics['profit_factor']
+        create_metric_card(
+            "プロフィットファクター", 
+            f"{pf:.2f}",
+            delta=(pf - 1.0) * 100,  # 1.0を基準とした差分
+            help_text="総利益÷総損失（1.0以上が望ましい）"
+        )
+        dd = basic_metrics['max_drawdown']
+        create_metric_card(
+            "最大ドローダウン", 
+            f"{dd:.2f}%",
+            delta=-abs(dd),  # 常に負の値として表示
+            help_text="最大の連続損失率"
+        )
     
     with col4:
-        st.metric("リカバリーファクター", f"{recovery_factor:.2f}")
-        st.metric("最大連続勝利", consecutive_stats['max_consecutive_wins'])
-        st.metric("最大連続敗北", consecutive_stats['max_consecutive_losses'])
+        rf = recovery_factor
+        create_metric_card(
+            "リカバリーファクター", 
+            f"{rf:.2f}",
+            delta=(rf - 1.0) * 100,
+            help_text="総リターン÷最大ドローダウン"
+        )
+        create_metric_card(
+            "最大連続勝利", 
+            str(consecutive_stats['max_consecutive_wins']),
+            help_text="連続して勝利したトレードの最大数"
+        )
     
     # 詳細リスク指標
     if risk_metrics:
-        st.subheader("⚠️ 詳細リスク指標")
+        st.markdown("### ⚠️ 詳細リスク指標")
         col1, col2, col3, col4 = st.columns(4)
         
         with col1:
-            st.metric("年間リターン", f"{risk_metrics.get('annual_return', 0):.2f}%")
-            st.metric("年間ボラティリティ", f"{risk_metrics.get('annual_volatility', 0):.2f}%")
+            annual_return = risk_metrics.get('annual_return', 0)
+            create_metric_card(
+                "年間リターン", 
+                f"{annual_return:.2f}%",
+                delta=annual_return,
+                help_text="年率換算リターン"
+            )
+            vol = risk_metrics.get('annual_volatility', 0)
+            create_metric_card(
+                "年間ボラティリティ", 
+                f"{vol:.2f}%",
+                help_text="価格変動の激しさ"
+            )
         
         with col2:
-            st.metric("シャープレシオ", f"{risk_metrics.get('sharpe_ratio', 0):.2f}")
-            st.metric("ソルティノレシオ", f"{risk_metrics.get('sortino_ratio', 0):.2f}")
+            sharpe = risk_metrics.get('sharpe_ratio', 0)
+            create_metric_card(
+                "シャープレシオ", 
+                f"{sharpe:.2f}",
+                delta=sharpe * 100,
+                help_text="リスク調整後リターン（高いほど良い）"
+            )
+            sortino = risk_metrics.get('sortino_ratio', 0)
+            create_metric_card(
+                "ソルティノレシオ", 
+                f"{sortino:.2f}",
+                delta=sortino * 100,
+                help_text="下方リスク調整後リターン"
+            )
         
         with col3:
-            st.metric("VaR (5%)", f"{risk_metrics.get('var_5_percent', 0):.2f}%")
-            st.metric("アルサー指数", f"{risk_metrics.get('ulcer_index', 0):.2f}")
+            var = risk_metrics.get('var_5_percent', 0)
+            create_metric_card(
+                "VaR (5%)", 
+                f"{var:.2f}%",
+                delta=-abs(var),
+                help_text="5%確率で発生する最大損失"
+            )
+            ulcer = risk_metrics.get('ulcer_index', 0)
+            create_metric_card(
+                "アルサー指数", 
+                f"{ulcer:.2f}",
+                help_text="ドローダウンの深さと期間を考慮"
+            )
         
         with col4:
             if duration_analysis:
-                st.metric("平均保有時間", f"{duration_analysis.get('avg_duration_hours', 0):.1f}h")
-                st.metric("最大保有時間", f"{duration_analysis.get('max_duration_hours', 0):.1f}h")
+                avg_duration = duration_analysis.get('avg_duration_hours', 0)
+                create_metric_card(
+                    "平均保有時間", 
+                    f"{avg_duration:.1f}h",
+                    help_text="ポジションの平均保有時間"
+                )
+                max_duration = duration_analysis.get('max_duration_hours', 0)
+                create_metric_card(
+                    "最大保有時間", 
+                    f"{max_duration:.1f}h",
+                    help_text="最長のポジション保有時間"
+                )
+            else:
+                create_metric_card(
+                    "最大連続敗北", 
+                    str(consecutive_stats['max_consecutive_losses']),
+                    help_text="連続して敗北したトレードの最大数"
+                )
     
     # 月次パフォーマンス
     if not monthly_performance.empty:
-        st.subheader("📅 月次パフォーマンス")
+        st.markdown("### 📅 月次パフォーマンス")
         st.dataframe(monthly_performance, use_container_width=True)
         
         # 月次パフォーマンスグラフ
@@ -515,63 +687,173 @@ def display_strategy_comparison(all_results):
     st.plotly_chart(fig, use_container_width=True)
 
 def create_equity_chart(equity_curve):
-    """資産曲線チャートを作成"""
+    """資産曲線チャートを作成（ダークテーマ対応）"""
     fig = go.Figure()
     
+    # グラデーション効果付きの資産曲線
     fig.add_trace(go.Scatter(
         x=equity_curve.index,
         y=equity_curve.values,
         mode='lines',
-        name='資産額',
-        line=dict(color='blue', width=2)
+        name='💰 資産額',
+        line=dict(
+            color='#5c6bc0', 
+            width=4,
+            shape='spline'
+        ),
+        fill='tonexty',
+        fillcolor='rgba(92, 107, 192, 0.1)',
+        hovertemplate='<b>資産額</b><br>%{y:,.0f} USDT<br>日時: %{x}<extra></extra>'
     ))
     
+    # 初期資金ライン
+    initial_value = equity_curve.iloc[0] if len(equity_curve) > 0 else 10000
+    fig.add_hline(
+        y=initial_value,
+        line=dict(dash="dash", color="#ff9800", width=2),
+        annotation_text=f"📊 初期資金: {initial_value:,.0f} USDT"
+    )
+    
     fig.update_layout(
-        title="資産曲線",
-        xaxis_title="日時",
-        yaxis_title="資産額 (USDT)",
-        height=400,
-        showlegend=True
+        title={
+            'text': "📈 資産曲線推移",
+            'x': 0.5,
+            'xanchor': 'center',
+            'font': {'size': 20, 'color': '#5c6bc0'}
+        },
+        xaxis_title="📅 日時",
+        yaxis_title="💰 資産額 (USDT)",
+        height=500,
+        showlegend=True,
+        hovermode='x unified',
+        paper_bgcolor='#1a1a1a',
+        plot_bgcolor='#2d2d2d',
+        font_color='#ffffff',
+        xaxis=dict(
+            gridcolor='#444444',
+            linecolor='#666666'
+        ),
+        yaxis=dict(
+            gridcolor='#444444',
+            linecolor='#666666'
+        )
     )
     
     return fig
 
 def show_welcome_message():
-    """ウェルカムメッセージを表示"""
-    st.header("👋 ようこそ！")
+    """ウェルカムメッセージをダークテーマで表示"""
     
+    # ダッシュボード概要
     st.markdown("""
-    このアプリケーションでは、複数の仮想通貨自動売買戦略をシミュレートできます。
+    <div class="metric-card fade-in">
+        <h2 style="color: #5c6bc0; text-align: center; margin-bottom: 20px;">
+            🎯 インテリジェント仮想通貨トレードシミュレーター
+        </h2>
+        <p style="text-align: center; font-size: 1.1rem; color: #e0e0e0; line-height: 1.6;">
+            機械学習とテクニカル分析を融合した高度なバックテストプラットフォーム
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
     
-    ### 🚀 使用方法
+    # 主要機能カード
+    col1, col2, col3 = st.columns(3)
     
-    1. **サンプルデータ生成**: 左のサイドバーで通貨ペア、期間、時間足を設定し、「サンプルデータ生成」ボタンをクリック
-    2. **戦略選択**: 利用可能な戦略から選択し、パラメータを設定
-    3. **シミュレーション実行**: 「シミュレーション実行」ボタンをクリックして結果を確認
-    4. **戦略比較**: 「全戦略比較実行」で複数戦略の性能を一度に比較
+    with col1:
+        st.markdown("""
+        <div class="strategy-card fade-in">
+            <h3>� 高度な戦略分析</h3>
+            <ul style="color: #c5cae9; margin: 0; padding-left: 20px;">
+                <li>5つの検証済み戦略</li>
+                <li>リアルタイムシグナル</li>
+                <li>リスク調整後リターン</li>
+                <li>月次パフォーマンス分析</li>
+            </ul>
+        </div>
+        """, unsafe_allow_html=True)
     
-    ### 📊 利用可能な戦略
+    with col2:
+        st.markdown("""
+        <div class="strategy-card fade-in">
+            <h3>📊 詳細リスク分析</h3>
+            <ul style="color: #c5cae9; margin: 0; padding-left: 20px;">
+                <li>シャープ・ソルティノレシオ</li>
+                <li>VaR計算</li>
+                <li>ドローダウン分析</li>
+                <li>リカバリーファクター</li>
+            </ul>
+        </div>
+        """, unsafe_allow_html=True)
     
-    - **移動平均線クロス戦略**: ゴールデンクロス・デッドクロスによる売買
-    - **RSI戦略**: RSI指標による逆張り戦略
-    - **MACD戦略**: MACDクロスによる売買
-    - **ボリンジャーバンド戦略**: バンドタッチによる逆張り
-    - **ハイブリッド戦略**: 移動平均線 + RSIの複合戦略
+    with col3:
+        st.markdown("""
+        <div class="strategy-card fade-in">
+            <h3>🔍 インテリジェント比較</h3>
+            <ul style="color: #c5cae9; margin: 0; padding-left: 20px;">
+                <li>複数戦略の一括実行</li>
+                <li>パフォーマンス比較</li>
+                <li>最適戦略の特定</li>
+                <li>リスクリターン分析</li>
+            </ul>
+        </div>
+        """, unsafe_allow_html=True)
     
-    ### 📈 詳細分析機能
+    # クイックスタートガイド
+    st.markdown("""
+    <div class="metric-card fade-in" style="margin-top: 30px;">
+        <h3 style="color: #5c6bc0; margin-bottom: 20px;">⚡ クイックスタート</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+            <div style="background: linear-gradient(135deg, #1a237e 0%, #283593 100%); padding: 15px; border-radius: 8px;">
+                <strong style="color: #e8eaf6;">STEP 1</strong><br>
+                <span style="color: #c5cae9;">🎲 サンプルデータを生成</span>
+            </div>
+            <div style="background: linear-gradient(135deg, #283593 0%, #3949ab 100%); padding: 15px; border-radius: 8px;">
+                <strong style="color: #e8eaf6;">STEP 2</strong><br>
+                <span style="color: #c5cae9;">🎯 戦略を選択・設定</span>
+            </div>
+            <div style="background: linear-gradient(135deg, #3949ab 0%, #5c6bc0 100%); padding: 15px; border-radius: 8px;">
+                <strong style="color: #e8eaf6;">STEP 3</strong><br>
+                <span style="color: #c5cae9;">🚀 シミュレーション実行</span>
+            </div>
+            <div style="background: linear-gradient(135deg, #5c6bc0 0%, #7986cb 100%); padding: 15px; border-radius: 8px;">
+                <strong style="color: #e8eaf6;">STEP 4</strong><br>
+                <span style="color: #c5cae9;">📊 結果分析・比較</span>
+            </div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
     
-    - **月次パフォーマンス**: 月ごとの損益とリターン分析
-    - **連続勝敗**: 最大連続勝利・敗北数の計算
-    - **リカバリーファクター**: リスク調整後リターンの評価
-    - **詳細リスク指標**: シャープレシオ、ソルティノレシオ、VaRなど
-    - **トレード期間分析**: 平均保有時間の分析
+    # 利用可能な戦略の詳細
+    st.markdown("""
+    <div class="results-table fade-in" style="margin-top: 30px;">
+        <h3 style="color: #5c6bc0; margin-bottom: 20px;">🎯 利用可能な戦略</h3>
+    </div>
+    """, unsafe_allow_html=True)
     
-    ### ⚠️ 注意事項
+    # 戦略カード
+    strategies = [
+        ("📈 移動平均クロス", "ゴールデンクロス・デッドクロスによるトレンドフォロー戦略"),
+        ("📊 RSI戦略", "相対強度指数による過熱・売られすぎを利用した逆張り戦略"),
+        ("🌊 MACD戦略", "MACDクロスによるモメンタム・トレンド戦略"),
+        ("📉 ボリンジャーバンド", "統計的価格チャネルによる平均回帰戦略"),
+        ("🚀 ハイブリッド戦略", "移動平均線とRSIを組み合わせた高度な複合戦略")
+    ]
     
-    - これはシミュレーションツールです。実際の投資判断には使用しないでください
-    - 過去のパフォーマンスは将来の結果を保証するものではありません
-    - 実際の取引には様々なリスクが伴います
-    """)
+    cols = st.columns(2)
+    for i, (name, description) in enumerate(strategies):
+        with cols[i % 2]:
+            create_strategy_card(name, description)
+    
+    # リスク警告
+    st.markdown("""
+    <div class="warning-message fade-in" style="margin-top: 30px;">
+        <strong>⚠️ 重要な注意事項</strong><br>
+        • このツールはシミュレーション専用です<br>
+        • 過去のパフォーマンスは将来の結果を保証しません<br>
+        • 実際の投資判断には使用しないでください<br>
+        • 仮想通貨投資には高いリスクが伴います
+    </div>
+    """, unsafe_allow_html=True)
 
 if __name__ == "__main__":
     main()

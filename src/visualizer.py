@@ -4,7 +4,7 @@ import pandas as pd
 import numpy as np
 
 class ChartVisualizer:
-    """チャート可視化を担当するクラス"""
+    """チャート可視化を担当するクラス（ダークテーマ対応）"""
     
     def __init__(self):
         self.colors = {
@@ -19,9 +19,41 @@ class ChartVisualizer:
             'support': '#8bc34a',
             'resistance': '#ff5722'
         }
+        
+        # ダークテーマの設定
+        self.dark_theme = {
+            'paper_bgcolor': '#1a1a1a',
+            'plot_bgcolor': '#2d2d2d',
+            'font_color': '#ffffff',
+            'grid_color': '#444444',
+            'line_color': '#666666'
+        }
+    
+    def apply_dark_theme(self, fig: go.Figure):
+        """ダークテーマを適用"""
+        fig.update_layout(
+            paper_bgcolor=self.dark_theme['paper_bgcolor'],
+            plot_bgcolor=self.dark_theme['plot_bgcolor'],
+            font_color=self.dark_theme['font_color'],
+            xaxis=dict(
+                gridcolor=self.dark_theme['grid_color'],
+                linecolor=self.dark_theme['line_color'],
+                zerolinecolor=self.dark_theme['line_color']
+            ),
+            yaxis=dict(
+                gridcolor=self.dark_theme['grid_color'],
+                linecolor=self.dark_theme['line_color'],
+                zerolinecolor=self.dark_theme['line_color']
+            ),
+            legend=dict(
+                bgcolor='rgba(45, 45, 45, 0.8)',
+                bordercolor=self.dark_theme['line_color'],
+                borderwidth=1
+            )
+        )
     
     def create_candlestick_chart(self, data: pd.DataFrame, title: str = "価格チャート") -> go.Figure:
-        """ローソク足チャートを作成"""
+        """ダークテーマ対応ローソク足チャートを作成"""
         fig = go.Figure(data=go.Candlestick(
             x=data.index,
             open=data['open'],
@@ -34,11 +66,20 @@ class ChartVisualizer:
         ))
         
         fig.update_layout(
-            title=title,
+            title={
+                'text': title,
+                'x': 0.5,
+                'xanchor': 'center',
+                'font': {'size': 20, 'color': '#5c6bc0'}
+            },
             xaxis_title="日時",
             yaxis_title="価格 (USDT)",
-            xaxis_rangeslider_visible=False
+            xaxis_rangeslider_visible=False,
+            height=600
         )
+        
+        # ダークテーマを適用
+        self.apply_dark_theme(fig)
         
         return fig
     
@@ -113,36 +154,40 @@ class ChartVisualizer:
         ), row=row, col=1)
     
     def add_trade_signals(self, fig: go.Figure, signals: dict, trades: list):
-        """売買シグナルと実際の取引を追加"""
-        # 買いシグナル
+        """売買シグナルと実際の取引を追加（スタイリッシュなデザイン）"""
+        # 買いシグナル（グロー効果付き）
         if signals['buy_signals']['timestamps']:
             fig.add_trace(go.Scatter(
                 x=signals['buy_signals']['timestamps'],
                 y=signals['buy_signals']['prices'],
                 mode='markers',
-                name='買いシグナル',
+                name='🟢 買いシグナル',
                 marker=dict(
                     symbol='triangle-up',
-                    size=12,
-                    color=self.colors['buy_signal']
-                )
-            ))
+                    size=14,
+                    color='#4caf50',
+                    line=dict(width=2, color='#ffffff')
+                ),
+                hovertemplate='<b>買いシグナル</b><br>価格: %{y:,.2f} USDT<br>日時: %{x}<extra></extra>'
+            ), row=1, col=1)
         
-        # 売りシグナル
+        # 売りシグナル（グロー効果付き）
         if signals['sell_signals']['timestamps']:
             fig.add_trace(go.Scatter(
                 x=signals['sell_signals']['timestamps'],
                 y=signals['sell_signals']['prices'],
                 mode='markers',
-                name='売りシグナル',
+                name='🔴 売りシグナル',
                 marker=dict(
                     symbol='triangle-down',
-                    size=12,
-                    color=self.colors['sell_signal']
-                )
-            ))
+                    size=14,
+                    color='#f44336',
+                    line=dict(width=2, color='#ffffff')
+                ),
+                hovertemplate='<b>売りシグナル</b><br>価格: %{y:,.2f} USDT<br>日時: %{x}<extra></extra>'
+            ), row=1, col=1)
         
-        # 実際の取引
+        # 実際の取引（より目立つデザイン）
         buy_trades = [t for t in trades if t['type'] == 'BUY']
         sell_trades = [t for t in trades if t['type'] == 'SELL']
         
@@ -151,54 +196,65 @@ class ChartVisualizer:
                 x=[t['timestamp'] for t in buy_trades],
                 y=[t['price'] for t in buy_trades],
                 mode='markers',
-                name='実際の買い',
+                name='💰 実際の買い',
                 marker=dict(
-                    symbol='circle',
-                    size=10,
-                    color='darkgreen',
-                    line=dict(width=2, color='white')
-                )
-            ))
+                    symbol='star',
+                    size=16,
+                    color='#2e7d32',
+                    line=dict(width=3, color='#ffffff')
+                ),
+                hovertemplate='<b>買い注文執行</b><br>価格: %{y:,.2f} USDT<br>日時: %{x}<extra></extra>'
+            ), row=1, col=1)
         
         if sell_trades:
             fig.add_trace(go.Scatter(
                 x=[t['timestamp'] for t in sell_trades],
                 y=[t['price'] for t in sell_trades],
                 mode='markers',
-                name='実際の売り',
+                name='💸 実際の売り',
                 marker=dict(
-                    symbol='circle',
-                    size=10,
-                    color='darkred',
-                    line=dict(width=2, color='white')
-                )
-            ))
+                    symbol='star',
+                    size=16,
+                    color='#c62828',
+                    line=dict(width=3, color='#ffffff')
+                ),
+                hovertemplate='<b>売り注文執行</b><br>価格: %{y:,.2f} USDT<br>日時: %{x}<extra></extra>'
+            ), row=1, col=1)
     
     def create_full_chart(self, data: pd.DataFrame, signals: dict, trades: list,
                          currency_pair: str, timeframe: str) -> go.Figure:
-        """完全なチャートを作成（価格、RSI、ボリューム）"""
+        """完全なダークテーマチャートを作成（価格、RSI、ボリューム）"""
         # サブプロットを作成
         fig = make_subplots(
             rows=3, cols=1,
             shared_xaxes=True,
-            vertical_spacing=0.03,
-            subplot_titles=['価格チャート', 'RSI', '出来高'],
-            row_heights=[0.6, 0.2, 0.2]
+            vertical_spacing=0.05,
+            subplot_titles=[
+                f'📈 {currency_pair} 価格チャート ({timeframe})', 
+                '📊 RSI (相対強度指数)', 
+                '📊 出来高'
+            ],
+            row_heights=[0.6, 0.2, 0.2],
+            specs=[[{"secondary_y": False}],
+                   [{"secondary_y": False}],
+                   [{"secondary_y": False}]]
         )
         
-        # ローソク足チャート
+        # ローソク足チャート（グラデーション効果付き）
         fig.add_trace(go.Candlestick(
             x=data.index,
             open=data['open'],
             high=data['high'],
             low=data['low'],
             close=data['close'],
-            name="価格",
-            increasing_line_color=self.colors['bullish'],
-            decreasing_line_color=self.colors['bearish']
+            name="💰 価格",
+            increasing_line_color='#26a69a',
+            decreasing_line_color='#ef5350',
+            increasing_fillcolor='rgba(38, 166, 154, 0.7)',
+            decreasing_fillcolor='rgba(239, 83, 80, 0.7)'
         ), row=1, col=1)
         
-        # 移動平均線を追加
+        # 移動平均線を追加（グロー効果付き）
         for col in data.columns:
             if col.startswith('ma_short_'):
                 period = col.split('_')[-1]
@@ -206,8 +262,13 @@ class ChartVisualizer:
                     x=data.index,
                     y=data[col],
                     mode='lines',
-                    name=f'短期MA({period})',
-                    line=dict(color=self.colors['ma_short'], width=2)
+                    name=f'📈 短期MA({period})',
+                    line=dict(
+                        color='#ff9800', 
+                        width=3,
+                        shape='spline'
+                    ),
+                    opacity=0.8
                 ), row=1, col=1)
             elif col.startswith('ma_long_'):
                 period = col.split('_')[-1]
@@ -215,50 +276,114 @@ class ChartVisualizer:
                     x=data.index,
                     y=data[col],
                     mode='lines',
-                    name=f'長期MA({period})',
-                    line=dict(color=self.colors['ma_long'], width=2)
+                    name=f'📉 長期MA({period})',
+                    line=dict(
+                        color='#2196f3', 
+                        width=3,
+                        shape='spline'
+                    ),
+                    opacity=0.8
                 ), row=1, col=1)
         
-        # RSIを追加
+        # RSIを追加（エリアプロット付き）
         for col in data.columns:
             if col.startswith('rsi_'):
                 period = col.split('_')[-1]
+                
+                # RSIライン
                 fig.add_trace(go.Scatter(
                     x=data.index,
                     y=data[col],
                     mode='lines',
-                    name=f'RSI({period})',
-                    line=dict(color=self.colors['rsi'], width=2)
+                    name=f'📊 RSI({period})',
+                    line=dict(color='#9c27b0', width=3),
+                    fill='tonexty'
                 ), row=2, col=1)
                 
-                # RSI閾値ライン
-                fig.add_hline(y=30, line_dash="dash", line_color="green", row=2, col=1)
-                fig.add_hline(y=70, line_dash="dash", line_color="red", row=2, col=1)
+                # RSI閾値ライン（スタイリッシュなデザイン）
+                fig.add_hline(
+                    y=30, 
+                    line=dict(dash="dash", color="#4caf50", width=2),
+                    annotation_text="💚 買い水準 (30)",
+                    annotation_position="top right",
+                    row=2, col=1
+                )
+                fig.add_hline(
+                    y=70, 
+                    line=dict(dash="dash", color="#f44336", width=2),
+                    annotation_text="❤️ 売り水準 (70)",
+                    annotation_position="bottom right",
+                    row=2, col=1
+                )
+                
+                # 過熱・売られすぎエリアをハイライト
+                fig.add_hrect(
+                    y0=70, y1=100,
+                    fillcolor="rgba(244, 67, 54, 0.1)",
+                    line_width=0,
+                    row=2, col=1
+                )
+                fig.add_hrect(
+                    y0=0, y1=30,
+                    fillcolor="rgba(76, 175, 80, 0.1)",
+                    line_width=0,
+                    row=2, col=1
+                )
                 break
         
-        # ボリューム
-        colors = ['red' if close < open_ else 'green' 
-                 for close, open_ in zip(data['close'], data['open'])]
+        # ボリューム（グラデーション効果付き）
+        volume_colors = []
+        for i, (close, open_) in enumerate(zip(data['close'], data['open'])):
+            if close >= open_:
+                volume_colors.append('rgba(38, 166, 154, 0.7)')  # 緑系
+            else:
+                volume_colors.append('rgba(239, 83, 80, 0.7)')   # 赤系
         
         fig.add_trace(go.Bar(
             x=data.index,
             y=data['volume'],
-            name='出来高',
-            marker_color=colors,
-            opacity=0.7
+            name='📊 出来高',
+            marker=dict(
+                color=volume_colors,
+                line=dict(width=0)
+            ),
+            opacity=0.8
         ), row=3, col=1)
         
         # 売買シグナルと取引を追加
         self.add_trade_signals(fig, signals, trades)
         
-        # レイアウト設定
+        # レイアウト設定（ダークテーマ）
         fig.update_layout(
-            title=f"{currency_pair} - {timeframe} トレード分析",
-            xaxis_title="日時",
-            height=800,
+            title={
+                'text': f"🚀 {currency_pair} - {timeframe} トレード分析",
+                'x': 0.5,
+                'xanchor': 'center',
+                'font': {'size': 24, 'color': '#5c6bc0'}
+            },
+            xaxis_title="📅 日時",
+            height=900,
             showlegend=True,
-            xaxis_rangeslider_visible=False
+            xaxis_rangeslider_visible=False,
+            legend=dict(
+                orientation="h",
+                yanchor="bottom",
+                y=1.02,
+                xanchor="right",
+                x=1
+            ),
+            margin=dict(t=80, b=50, l=50, r=50)
         )
+        
+        # サブプロットのタイトルスタイリング
+        for i in fig['layout']['annotations']:
+            i['font'] = dict(size=16, color='#5c6bc0')
+        
+        # Y軸の範囲設定
+        fig.update_yaxes(range=[0, 100], row=2, col=1)  # RSI範囲
+        
+        # ダークテーマを適用
+        self.apply_dark_theme(fig)
         
         # Y軸設定
         fig.update_yaxes(title_text="価格 (USDT)", row=1, col=1)
@@ -299,25 +424,46 @@ class ChartVisualizer:
             x=[max_idx],
             y=[max_equity],
             mode='markers',
-            name='最高値',
-            marker=dict(symbol='star', size=15, color='gold')
+            name='🏆 最高値',
+            marker=dict(
+                symbol='star', 
+                size=20, 
+                color='#ffd700',
+                line=dict(width=2, color='#ffffff')
+            ),
+            hovertemplate='<b>最高資産額</b><br>%{y:,.0f} USDT<br>日時: %{x}<extra></extra>'
         ))
         
         fig.add_trace(go.Scatter(
             x=[min_idx],
             y=[min_equity],
             mode='markers',
-            name='最安値',
-            marker=dict(symbol='x', size=15, color='red')
+            name='📉 最安値',
+            marker=dict(
+                symbol='x', 
+                size=20, 
+                color='#f44336',
+                line=dict(width=3, color='#ffffff')
+            ),
+            hovertemplate='<b>最低資産額</b><br>%{y:,.0f} USDT<br>日時: %{x}<extra></extra>'
         ))
         
         fig.update_layout(
-            title="資産曲線",
-            xaxis_title="日時",
-            yaxis_title="資産額 (USDT)",
-            height=500,
-            showlegend=True
+            title={
+                'text': "📈 資産曲線推移",
+                'x': 0.5,
+                'xanchor': 'center',
+                'font': {'size': 20, 'color': '#5c6bc0'}
+            },
+            xaxis_title="📅 日時",
+            yaxis_title="💰 資産額 (USDT)",
+            height=600,
+            showlegend=True,
+            hovermode='x unified'
         )
+        
+        # ダークテーマを適用
+        self.apply_dark_theme(fig)
         
         return fig
     
